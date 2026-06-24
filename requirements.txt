@@ -1,0 +1,12 @@
+# Runtime
+Flask>=2.3
+Pillow>=10
+pywebview>=6                       # desktop shell
+
+# Platform backends for pywebview (installed automatically by the build):
+#   macOS   -> pyobjc (pulled in by pywebview)
+#   Windows -> EdgeChromium via pythonnet
+pythonnet>=3.0 ; sys_platform == "win32"
+
+# Build only (packaging the app)
+pyinstaller>=6

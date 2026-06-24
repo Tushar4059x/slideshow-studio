@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Slideshow Studio</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.6.0/dist/tabler-icons.min.css" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="logo"><i class="ti ti-movie"></i></div>
+      <div>
+        <h1>Slideshow Studio</h1>
+        <div class="sub">batch render narrated slideshows · input <code id="in-dir">projects/</code> → output <code id="out-dir">output/</code></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="folder-tools" id="folder-tools" style="display:none">
+        <button class="ghost sm" id="pick-in" title="Choose input folder"><i class="ti ti-folder"></i> Input</button>
+        <button class="ghost sm" id="pick-out" title="Choose output folder"><i class="ti ti-folder-open"></i> Output</button>
+        <button class="ghost sm" id="reveal-out" title="Reveal output in Finder"><i class="ti ti-external-link"></i> Reveal</button>
+      </div>
+      <button class="ghost icon-btn" id="refresh" title="Rescan projects"><i class="ti ti-refresh"></i></button>
+    </header>
+
+    <section class="panel">
+      <h2>Render settings</h2>
+      <div class="settings-grid">
+        <div class="field">
+          <label>Aspect / size</label>
+          <div class="seg" id="aspect">
+            <button data-w="1920" data-h="1080" class="active">16:9</button>
+            <button data-w="1080" data-h="1920">9:16</button>
+            <button data-w="1080" data-h="1080">1:1</button>
+          </div>
+          <div class="row" style="margin-top:4px">
+            <input type="number" id="w" value="1920" min="64" step="2" />
+            <span style="color:var(--faint)">×</span>
+            <input type="number" id="h" value="1080" min="64" step="2" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Frame rate</label>
+          <div class="row"><input type="number" id="fps" value="30" min="1" max="120" /><span style="color:var(--muted)">fps</span></div>
+        </div>
+
+        <div class="field">
+          <label>Ken Burns motion</label>
+          <div class="row">
+            <label class="toggle"><input type="checkbox" id="kb" checked /><span class="track"></span></label>
+            <span id="kb-state" style="color:var(--muted);font-size:12.5px">on</span>
+          </div>
+          <div class="row" id="kb-zoom-row">
+            <input type="range" id="kbzoom" min="0" max="0.4" step="0.01" value="0.12" />
+            <span class="range-val" id="kbzoom-val">12%</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Parallel jobs</label>
+          <div class="row"><input type="range" id="jobs" min="1" max="8" step="1" value="1" /><span class="range-val" id="jobs-val">1</span></div>
+        </div>
+
+        <div class="field">
+          <label>Quality (CRF)</label>
+          <div class="row"><input type="range" id="crf" min="14" max="30" step="1" value="20" /><span class="range-val" id="crf-val">20</span></div>
+        </div>
+
+        <div class="field">
+          <label>Encoder preset</label>
+          <select id="preset">
+            <option>ultrafast</option><option>veryfast</option><option>faster</option>
+            <option>fast</option><option selected>medium</option><option>slow</option><option>veryslow</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Re-render existing</label>
+          <div class="row">
+            <label class="toggle"><input type="checkbox" id="force" /><span class="track"></span></label>
+            <span style="color:var(--muted);font-size:12.5px">overwrite finished MP4s</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="actionbar">
+      <button class="sm accent" id="new-proj"><i class="ti ti-folder-plus"></i> New project</button>
+      <span style="width:1px;height:22px;background:var(--border);margin:0 2px"></span>
+      <button class="ghost sm" id="sel-all"><i class="ti ti-square-check"></i> Select all</button>
+      <button class="ghost sm" id="sel-none"><i class="ti ti-square"></i> Clear</button>
+      <span class="count" id="sel-count">0 selected</span>
+      <div class="spacer" style="flex:1"></div>
+      <button class="sm" id="render-sel"><i class="ti ti-player-play"></i> Render selected</button>
+      <button class="primary sm" id="render-all"><i class="ti ti-stack-2"></i> Render all</button>
+    </div>
+
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" style="display:none"><i class="ti ti-folder-off"></i>No projects found under the input folder.</div>
+
+    <div class="dock hidden" id="dock">
+      <div class="dock-head">
+        <span class="title" id="dock-title">Rendering…</span>
+        <span class="spacer" style="flex:1"></span>
+        <span class="stat" id="dock-stat"></span>
+      </div>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="new-bg">
+    <div class="modal new-modal">
+      <div class="modal-head">
+        <span class="name"><i class="ti ti-folder-plus"></i> New project</span>
+        <span class="spacer" style="flex:1"></span>
+        <button class="ghost sm" id="new-close" aria-label="Close"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="new-body">
+        <div class="field">
+          <label>Project name</label>
+          <input type="text" id="nf-name" placeholder="e.g. my-video" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label>Narration audio</label>
+          <label class="filepick" id="nf-audio-pick">
+            <input type="file" id="nf-audio" accept="audio/*" hidden />
+            <i class="ti ti-music"></i><span id="nf-audio-label">Choose audio file…</span>
+          </label>
+        </div>
+        <div class="field">
+          <label>Images <span style="color:var(--faint)">(shown in filename order)</span></label>
+          <label class="dropzone" id="nf-drop">
+            <input type="file" id="nf-images" accept="image/*" multiple hidden />
+            <i class="ti ti-photo-up"></i>
+            <span id="nf-images-label">Choose images, or drop them here</span>
+          </label>
+        </div>
+        <div class="field">
+          <label>Timing</label>
+          <div class="seg" id="nf-timing">
+            <button data-mode="even" class="active" type="button">Spread evenly</button>
+            <button data-mode="fixed" type="button">Fixed seconds</button>
+            <button data-mode="list" type="button">Timestamp list</button>
+          </div>
+          <div class="row" id="nf-fixed-row" style="display:none;margin-top:8px">
+            <input type="number" id="nf-seconds" value="4" min="0.5" step="0.5" />
+            <span style="color:var(--muted)">seconds per image</span>
+          </div>
+          <div id="nf-list-row" style="display:none;margin-top:10px">
+            <textarea id="nf-timestamps" rows="6" spellcheck="false" placeholder="01.png  0:00
+02.png  0:05
+03.png  0:09
+— or one time per image, in order —
+0:00
+5
+9.5"></textarea>
+            <div class="ts-help">
+              <span>One photo per line. Times: <code>5</code>, <code>5.2</code>, <code>1:23</code>. Each photo shows until the next starts; the last runs to the end of the audio.</span>
+              <label class="ts-load"><input type="file" id="nf-ts-file" accept=".txt,.csv,text/plain" hidden /><i class="ti ti-file-text"></i> Load .txt</label>
+            </div>
+          </div>
+        </div>
+        <div class="new-status" id="nf-status"></div>
+        <div class="new-actions">
+          <button class="ghost sm" id="new-cancel" type="button">Cancel</button>
+          <button class="primary sm" id="nf-create" type="button"><i class="ti ti-check"></i> Create project</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="et-bg">
+    <div class="modal new-modal">
+      <div class="modal-head">
+        <span class="name"><i class="ti ti-clock-edit"></i> Set timing — <span id="et-name"></span></span>
+        <span class="spacer" style="flex:1"></span>
+        <button class="ghost sm" id="et-close" aria-label="Close"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="new-body">
+        <div class="field">
+          <label>Timing</label>
+          <div class="seg" id="et-timing">
+            <button data-mode="even" type="button">Spread evenly</button>
+            <button data-mode="fixed" type="button">Fixed seconds</button>
+            <button data-mode="list" class="active" type="button">Timestamp list</button>
+          </div>
+          <div class="row" id="et-fixed-row" style="display:none;margin-top:8px">
+            <input type="number" id="et-seconds" value="4" min="0.5" step="0.5" />
+            <span style="color:var(--muted)">seconds per image</span>
+          </div>
+          <div id="et-list-row" style="margin-top:10px">
+            <textarea id="et-timestamps" rows="8" spellcheck="false"></textarea>
+            <div class="ts-help">
+              <span>Each photo shows until the next starts; the last runs to the end of the audio. Times like <code>5</code>, <code>5.2</code>, <code>1:23</code>.</span>
+              <label class="ts-load"><input type="file" id="et-ts-file" accept=".txt,.csv,text/plain" hidden /><i class="ti ti-file-text"></i> Load .txt</label>
+            </div>
+          </div>
+        </div>
+        <div class="new-status" id="et-status"></div>
+        <div class="new-actions">
+          <button class="ghost sm" id="et-cancel" type="button">Cancel</button>
+          <button class="primary sm" id="et-save" type="button"><i class="ti ti-check"></i> Save timing</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <span class="name" id="modal-name"></span>
+        <span class="spacer" style="flex:1"></span>
+        <a id="modal-dl" class="" href="#"><button class="ghost sm"><i class="ti ti-download"></i> Download</button></a>
+        <button class="ghost sm" id="modal-close"><i class="ti ti-x"></i></button>
+      </div>
+      <video id="modal-video" controls></video>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

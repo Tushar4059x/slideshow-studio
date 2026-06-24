@@ -1,0 +1,25 @@
+# Example config for render.py. Copy to config.toml and pass with --config,
+# or point at any path: `python3 render.py --config config.toml`.
+# Any CLI flag overrides the matching value here.
+#
+# Keys may live at the top level or under a [render] table (both work).
+
+[render]
+input_dir  = "projects"     # folder containing one subfolder per video
+output_dir = "output"       # where <project>.mp4 files are written
+
+# Output frame size. 1920x1080 for 16:9, 1080x1920 for Shorts/Reels.
+width  = 1920
+height = 1080
+fps    = 30
+
+# Ken Burns (subtle zoom/pan). Set false for a flat slideshow.
+ken_burns  = true
+kb_zoom    = 0.12           # max extra zoom over a segment (0.12 = up to 112%)
+kb_upscale = 3              # source upscale factor; higher = smoother, more RAM
+
+# Batch + encoding
+jobs   = 1                  # how many videos to render at once
+crf    = 20                 # x264 quality: lower = better/larger (18-23 typical)
+preset = "medium"           # x264 speed/quality: ultrafast .. veryslow
+force  = false              # re-render even if the output MP4 already exists

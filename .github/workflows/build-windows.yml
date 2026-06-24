@@ -1,0 +1,43 @@
+name: Build Windows EXE
+
+# Builds dist/SlideshowStudio.exe on a Windows runner (no Windows PC needed).
+# Run it from the repo's Actions tab ("Run workflow"), then download the
+# "SlideshowStudio-windows" artifact. Also runs on version tags (v1.0, ...).
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch ffmpeg (bundled into the exe)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build_assets/bin | Out-Null
+          Invoke-WebRequest -Uri 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip' -OutFile ffmpeg.zip
+          Expand-Archive -Force ffmpeg.zip ffmpeg_tmp
+          Copy-Item (Get-ChildItem -Recurse ffmpeg_tmp/*/bin/ffmpeg.exe | Select-Object -First 1).FullName build_assets/bin/ffmpeg.exe
+
+      - name: Build icon
+        run: python build_assets/make_icon.py
+
+      - name: Build exe
+        run: pyinstaller --noconfirm --clean SlideshowStudio.spec
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SlideshowStudio-windows
+          path: dist/SlideshowStudio.exe
+          if-no-files-found: error

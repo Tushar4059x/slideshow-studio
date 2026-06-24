@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+build/
+dist/
+build_assets/icon.iconset/
+build_assets/bin/
+ffmpeg.zip
+ffmpeg_tmp/
+.DS_Store
+
+# user data / runtime working files (not part of the app)
+projects/
+output/
+.claude/

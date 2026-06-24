@@ -1,0 +1,27 @@
+# Timestamp list — when each photo should START appearing.
+# (Lines beginning with # are ignored, as are blank lines.)
+#
+# You only give START times. Each photo stays on screen until the next one
+# starts; the last photo runs to the end of the audio. Times are auto-locked
+# to the narration, so the video never drifts.
+#
+# Two styles — pick ONE per file:
+
+# ---- style A: image + time (order doesn't matter, names are explicit) ----
+01.png  0:00
+02.png  0:03
+03.png  0:23
+04.png  1:05
+
+# ---- style B: one time per image, in filename order (no names) ----
+# 0:00
+# 3
+# 23
+# 1:05
+
+# Times may be written as:
+#   seconds       5      5.2     90
+#   m:ss          0:05   1:23
+#   h:mm:ss       1:02:03
+# Separators between name and time: space, comma, =, @ or ->
+# Rule: times must increase; the first photo always begins at 0:00.
